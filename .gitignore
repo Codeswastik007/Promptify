@@ -1,0 +1,23 @@
+# Virtual environment (private box of libraries)
+.venv/
+venv/
+
+# Python junk files created automatically
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.ipynb_checkpoints/
+*.egg-info/
+
+# Secrets: API keys must NEVER be uploaded
+.env
+*.key
+
+# Datasets: too large and have licenses, so we only upload a download script
+data/*
+!data/.gitkeep
+
+# Computer/editor junk
+.DS_Store
+Thumbs.db
+.vscode/
