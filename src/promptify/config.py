@@ -1,0 +1,31 @@
+"""Central settings for the project."""
+
+from pathlib import Path
+
+# --- Folder layout ---------------------------------------------------------
+# This file is src/promptify/config.py, so the project root is 2 levels up.
+ROOT_DIR = Path(__file__).resolve().parents[2]
+DATA_DIR = ROOT_DIR / "data"
+RAW_DIR = DATA_DIR / "raw"
+PROCESSED_DIR = DATA_DIR / "processed"
+MODELS_DIR = ROOT_DIR / "models"
+FIGURES_DIR = ROOT_DIR / "reports" / "figures"
+
+# --- Dataset ---------------------------------------------------------------
+# Real user chats with many different LLMs (needs a free Hugging Face account
+# and accepting the dataset's terms on its Hugging Face page).
+DATASET_NAME = "lmsys/lmsys-chat-1m"
+DATASET_LANGUAGE = "English"
+DEFAULT_NUM_ROWS = 20_000
+RANDOM_SEED = 42
+RAW_PAIRS_PATH = RAW_DIR / "lmsys_pairs.csv"
+PROCESSED_PAIRS_PATH = PROCESSED_DIR / "pairs_with_tokens.csv"
+
+# --- Tokenizer -------------------------------------------------------------
+# OpenAI's tokenizer used by the GPT-4o family. Other providers use different
+# tokenizers, so their real token counts can differ a little.
+DEFAULT_ENCODING = "o200k_base"
+
+# --- Context window --------------------------------------------------------
+# Used for the "% of context window used" metric (in tokens).
+DEFAULT_CONTEXT_WINDOW = 128_000
