@@ -33,3 +33,10 @@ DEFAULT_CONTEXT_WINDOW = 128_000
 # --- Reports ---------------------------------------------------------------
 REPORTS_DIR = ROOT_DIR / "reports"
 MODEL_COMPARISON_PATH = REPORTS_DIR / "model_comparison.csv"
+
+# --- Prediction ranges and the saved model ---------------------------------
+# A prediction range should contain the real length about this often.
+INTERVAL_COVERAGE = 0.8
+# In the training data, most chatbots' answers were cut off around this length.
+LIKELY_CUTOFF_TOKENS = 450
+MODEL_PATH = MODELS_DIR / "promptify_model.joblib"
