@@ -29,3 +29,7 @@ DEFAULT_ENCODING = "o200k_base"
 # --- Context window --------------------------------------------------------
 # Used for the "% of context window used" metric (in tokens).
 DEFAULT_CONTEXT_WINDOW = 128_000
+
+# --- Reports ---------------------------------------------------------------
+REPORTS_DIR = ROOT_DIR / "reports"
+MODEL_COMPARISON_PATH = REPORTS_DIR / "model_comparison.csv"
