@@ -1,0 +1,31 @@
+TEST SET RESULTS (3000 prompts the models have never seen)
+                       model    mae  median_abs_error  spearman  vs_global_median_pct  vs_chatbot_median_pct
+     baseline: global median 129.42            106.00       NaN                  0.00                 -10.70
+baseline: median per chatbot 116.92             92.00      0.33                  9.66                   0.00
+ ridge (chatbot name hidden)  84.92             52.81      0.69                 34.39                  27.37
+                       ridge  79.29             49.52      0.74                 38.74                  32.18
+                     xgboost  80.04             50.85      0.74                 38.15                  31.54
+
+Prediction ranges: aimed to contain the real length 80% of the time, actually did 80.8% on the test set.
+
+Ridge vs the per-chatbot baseline, for the biggest chatbots:
+                rows  chatbot_median_mae  model_mae  range_coverage  better_pct
+model                                                                          
+vicuna-13b      1432               136.6       81.6            86.9        40.3
+koala-13b        281               125.7       75.5            83.3        40.0
+alpaca-13b       183                41.5       37.6            81.4         9.5
+llama-13b        116                65.7       64.0            54.3         2.5
+fastchat-t5-3b   112               104.8       79.4            69.6        24.2
+
+Ridge by real answer length (watch how the long answers are under-predicted):
+             rows  mean_actual  mean_predicted
+real_length                                   
+under 100    1241         41.2            66.3
+100-299      1077        195.2           157.4
+300-449       508        372.8           246.9
+450+          174        578.6           396.0
+
+How to read this:
+- 'vs_chatbot_median_pct' is the fair score: the baseline already knows each chatbot's habits.
+- 'ridge (chatbot name hidden)' shows what the prompt's words alone add.
+- Answers in this data were mostly cut off near 450 tokens, so long answers look shorter than they really are.
