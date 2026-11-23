@@ -17,5 +17,8 @@ matplotlib>=3.8
 # Web app
 streamlit>=1.30
 
+# Local language model (Ollama)
+requests>=2.31
+
 # Testing
 pytest>=8.0

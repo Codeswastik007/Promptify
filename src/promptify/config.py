@@ -40,3 +40,12 @@ INTERVAL_COVERAGE = 0.8
 # In the training data, most chatbots' answers were cut off around this length.
 LIKELY_CUTOFF_TOKENS = 450
 MODEL_PATH = MODELS_DIR / "promptify_model.joblib"
+
+# --- Local language model (Ollama) -----------------------------------------
+OLLAMA_URL = "http://localhost:11434"
+DEFAULT_LLM_MODEL = "qwen2.5:7b-instruct"
+EMBEDDING_MODEL = "nomic-embed-text"
+# A 7B model on a laptop can be slow, so we are willing to wait a long time.
+LLM_TIMEOUT_SECONDS = 300
+# Stop generating after this many tokens, so one reply can never run on forever.
+DEFAULT_MAX_NEW_TOKENS = 1024
