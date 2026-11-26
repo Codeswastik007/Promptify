@@ -4,6 +4,7 @@ from promptify.app_helpers import (
     OTHER_CHATBOT_LABEL,
     chatbot_choices,
     chatbot_from_label,
+    comparison_table,
     make_range_chart,
 )
 
@@ -33,3 +34,44 @@ def test_chart_still_shows_the_cutoff_for_a_tiny_prediction():
     ax = fig.axes[0]
 
     assert ax.get_xlim()[1] >= 450
+
+
+SAMPLE_ROWS = [
+    {
+        "name": "Your original",
+        "prompt_tokens": 4,
+        "output_tokens": 130,
+        "output_low": 42,
+        "output_high": 359,
+        "total_tokens": 134,
+        "total_change_pct": 0.0,
+        "similarity": 1.0,
+    },
+    {
+        "name": "Short and to the point",
+        "prompt_tokens": 20,
+        "output_tokens": 60,
+        "output_low": 20,
+        "output_high": 160,
+        "total_tokens": 80,
+        "total_change_pct": -40.3,
+        "similarity": 0.87,
+    },
+]
+
+
+def test_comparison_table_has_one_row_per_version_and_readable_values():
+    table = comparison_table(SAMPLE_ROWS)
+
+    assert list(table["Version"]) == ["Your original", "Short and to the point"]
+    assert list(table["Likely range"]) == ["42-359", "20-160"]
+    assert list(table["Total vs original"]) == ["+0%", "-40%"]
+    assert list(table["Meaning match"]) == ["1.00", "0.87"]
+    assert "Expected cost" not in table.columns
+
+
+def test_comparison_table_adds_costs_when_prices_are_given():
+    table = comparison_table(SAMPLE_ROWS, price_in=2.0, price_out=10.0)
+
+    # original: 4 * 2 / 1e6 + 130 * 10 / 1e6 = 0.001308
+    assert list(table["Expected cost"])[0] == "0.00131"
