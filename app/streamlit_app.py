@@ -1,9 +1,16 @@
-"""The Promptify web app: type a prompt, see how long the answer will probably be."""
+"""The Promptify web app: predict an answer's length, and improve a rough prompt."""
 
 import streamlit as st
 
-from promptify.app_helpers import chatbot_choices, chatbot_from_label, make_range_chart
-from promptify.config import DEFAULT_CONTEXT_WINDOW
+from promptify.app_helpers import (
+    chatbot_choices,
+    chatbot_from_label,
+    comparison_table,
+    make_range_chart,
+)
+from promptify.config import DEFAULT_CONTEXT_WINDOW, DEFAULT_LLM_MODEL
+from promptify.improve import improve_prompt
+from promptify.llm import OllamaError
 from promptify.predict import estimate_cost, load_artifact, predict_output
 from promptify.tokens import context_usage_percent
 
@@ -20,6 +27,7 @@ RELIABILITY_NOTES = """
 - Answers in the training data were mostly cut off near 450 tokens,
   so long answers are predicted too short.
 - Tokens are counted with OpenAI's tokenizer. Other providers count slightly differently.
+- When comparing prompt versions, differences smaller than the likely ranges are not meaningful.
 """
 
 
@@ -59,10 +67,88 @@ def show_prediction(prediction, cutoff, context_window, price_in, price_out):
         )
 
 
+def predict_tab(artifact, chatbot_label, context_window, price_in, price_out):
+    """The tab where you type a prompt and see the predicted answer length."""
+    prompt = st.text_area(
+        "Your prompt",
+        height=200,
+        placeholder="Type or paste the prompt you plan to send...",
+        key="predict_prompt",
+    )
+
+    if st.button("Predict", type="primary"):
+        try:
+            st.session_state["prediction"] = predict_output(
+                prompt, chatbot_from_label(chatbot_label), artifact=artifact
+            )
+        except ValueError as error:
+            st.session_state.pop("prediction", None)
+            st.warning(str(error))
+
+    prediction = st.session_state.get("prediction")
+    if prediction is not None:
+        show_prediction(
+            prediction,
+            artifact["likely_cutoff_tokens"],
+            context_window,
+            price_in,
+            price_out,
+        )
+
+
+def show_improvement(rows, price_in, price_out):
+    """Show the table that compares the prompt versions, then each version's text."""
+    st.dataframe(comparison_table(rows, price_in, price_out), hide_index=True)
+    st.caption(
+        "Meaning match: 1.00 means identical meaning. Use the copy button in the "
+        "top-right corner of a prompt to take it with you."
+    )
+
+    for row in rows:
+        st.markdown(f"**{row['name']}**")
+        st.code(row["prompt"], language=None)
+        if row["meaning_may_have_changed"]:
+            st.warning(
+                f"The meaning may have changed (match {row['similarity']:.2f}). "
+                "Read this version carefully before using it."
+            )
+
+
+def improve_tab(artifact, chatbot_label, price_in, price_out):
+    """The tab where a rough prompt is rewritten and the versions are compared."""
+    st.write(
+        f"Paste a rough prompt. The local model ({DEFAULT_LLM_MODEL}) rewrites it, "
+        "and Promptify predicts what each version will cost."
+    )
+    rough_prompt = st.text_area(
+        "Your rough prompt",
+        height=150,
+        placeholder="For example: rotation of earth",
+        key="improve_prompt",
+    )
+
+    if st.button("Improve my prompt", type="primary"):
+        try:
+            with st.spinner("Asking the local model. This can take a minute or two on a slow computer..."):
+                rows = improve_prompt(
+                    rough_prompt, chatbot_from_label(chatbot_label), artifact=artifact
+                )
+            st.session_state["improvement"] = rows
+        except (OllamaError, ValueError) as error:
+            st.session_state.pop("improvement", None)
+            st.error(str(error))
+
+    rows = st.session_state.get("improvement")
+    if rows:
+        if len(rows) == 1:
+            st.info("The model did not produce a usable rewrite this time. Try again.")
+        show_improvement(rows, price_in, price_out)
+
+
 def main():
     st.set_page_config(page_title="Promptify")
     st.title("Promptify")
-    st.caption("Predict how long an LLM's answer will be, before you send the prompt.")
+    st.caption("Predict how long an LLM's answer will be, and improve your prompt before you send it.")
 
     try:
         artifact = load_artifact()
@@ -88,30 +174,11 @@ def main():
         price_out = st.number_input("Output price per million tokens", min_value=0.0, value=0.0, step=0.5)
         st.caption("Copy the prices from your provider's pricing page. Any currency works.")
 
-    prompt = st.text_area(
-        "Your prompt",
-        height=200,
-        placeholder="Type or paste the prompt you plan to send...",
-    )
-
-    if st.button("Predict", type="primary"):
-        try:
-            st.session_state["prediction"] = predict_output(
-                prompt, chatbot_from_label(chatbot_label), artifact=artifact
-            )
-        except ValueError as error:
-            st.session_state.pop("prediction", None)
-            st.warning(str(error))
-
-    prediction = st.session_state.get("prediction")
-    if prediction is not None:
-        show_prediction(
-            prediction,
-            artifact["likely_cutoff_tokens"],
-            context_window,
-            price_in,
-            price_out,
-        )
+    predict_view, improve_view = st.tabs(["Predict", "Improve a prompt"])
+    with predict_view:
+        predict_tab(artifact, chatbot_label, context_window, price_in, price_out)
+    with improve_view:
+        improve_tab(artifact, chatbot_label, price_in, price_out)
 
     with st.expander("How reliable is this?"):
         st.markdown(RELIABILITY_NOTES)

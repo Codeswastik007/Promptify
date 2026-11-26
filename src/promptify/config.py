@@ -49,3 +49,11 @@ EMBEDDING_MODEL = "nomic-embed-text"
 LLM_TIMEOUT_SECONDS = 300
 # Stop generating after this many tokens, so one reply can never run on forever.
 DEFAULT_MAX_NEW_TOKENS = 1024
+
+# --- Prompt improver -------------------------------------------------------
+# Below this similarity (0 to 1) we warn that a rewrite may have changed the
+# meaning. This is a rough starting value; check it against real examples.
+MEANING_WARNING_SIMILARITY = 0.8
+REWRITE_MAX_NEW_TOKENS = 300
+# Low randomness: we want careful rewrites, not creative ones.
+REWRITE_TEMPERATURE = 0.3
