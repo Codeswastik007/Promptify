@@ -1,8 +1,11 @@
 """Small helpers for the web app. They do not use Streamlit, so they can be tested."""
 
+import html
+
+import pandas as pd
 from matplotlib.figure import Figure
 
-from promptify.predict import UNKNOWN_CHATBOT
+from promptify.predict import UNKNOWN_CHATBOT, estimate_cost
 
 OTHER_CHATBOT_LABEL = "Other / not listed"
 
@@ -43,3 +46,34 @@ def make_range_chart(prediction, cutoff):
     ax.legend(loc="lower right", fontsize=8)
     fig.tight_layout()
     return fig
+
+
+def comparison_table(rows, price_in=0.0, price_out=0.0):
+    """Turn the prompt versions into a table for the app. Adds costs if prices are given."""
+    table = pd.DataFrame(
+        {
+            "Version": [row["name"] for row in rows],
+            "Prompt tokens": [row["prompt_tokens"] for row in rows],
+            "Predicted answer": [row["output_tokens"] for row in rows],
+            "Likely range": [f"{row['output_low']}-{row['output_high']}" for row in rows],
+            "Total tokens": [row["total_tokens"] for row in rows],
+            "Total vs original": [f"{row['total_change_pct']:+.0f}%" for row in rows],
+            "Meaning match": [f"{row['similarity']:.2f}" for row in rows],
+        }
+    )
+    if price_in > 0 or price_out > 0:
+        costs = [estimate_cost(row, price_in, price_out)["cost"] for row in rows]
+        table["Expected cost"] = [f"{cost:.5f}" for cost in costs]
+    return table
+
+
+def stat_card_html(label, value, sub="", accent=False):
+    """HTML for one number card: a small label, a big value and an optional note."""
+    css_class = "pf-card pf-accent" if accent else "pf-card"
+    note = f'<div class="pf-sub">{html.escape(sub)}</div>' if sub else ""
+    return (
+        f'<div class="{css_class}">'
+        f'<div class="pf-label">{html.escape(label)}</div>'
+        f'<div class="pf-value">{html.escape(value)}</div>'
+        f"{note}</div>"
+    )
