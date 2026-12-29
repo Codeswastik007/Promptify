@@ -1,5 +1,7 @@
 """Small helpers for the web app. They do not use Streamlit, so they can be tested."""
 
+import html
+
 import pandas as pd
 from matplotlib.figure import Figure
 
@@ -63,3 +65,15 @@ def comparison_table(rows, price_in=0.0, price_out=0.0):
         costs = [estimate_cost(row, price_in, price_out)["cost"] for row in rows]
         table["Expected cost"] = [f"{cost:.5f}" for cost in costs]
     return table
+
+
+def stat_card_html(label, value, sub="", accent=False):
+    """HTML for one number card: a small label, a big value and an optional note."""
+    css_class = "pf-card pf-accent" if accent else "pf-card"
+    note = f'<div class="pf-sub">{html.escape(sub)}</div>' if sub else ""
+    return (
+        f'<div class="{css_class}">'
+        f'<div class="pf-label">{html.escape(label)}</div>'
+        f'<div class="pf-value">{html.escape(value)}</div>'
+        f"{note}</div>"
+    )

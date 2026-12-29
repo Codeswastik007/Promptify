@@ -6,13 +6,45 @@ from promptify.app_helpers import (
     chatbot_choices,
     chatbot_from_label,
     comparison_table,
-    make_range_chart,
+    stat_card_html,
 )
 from promptify.config import DEFAULT_CONTEXT_WINDOW, DEFAULT_LLM_MODEL
 from promptify.improve import improve_prompt
 from promptify.llm import OllamaError
 from promptify.predict import estimate_cost, load_artifact, predict_output
 from promptify.tokens import context_usage_percent
+
+# Warm paper, dark ink, one terracotta accent. The main colours are set in
+# .streamlit/config.toml; this adds the finer details.
+STYLES = """
+.block-container, [data-testid="stMainBlockContainer"] {
+    max-width: 980px;
+    padding-top: 2.2rem;
+}
+[data-testid="stDeployButton"], footer { display: none; }
+
+.pf-title, .pf-value { font-family: Georgia, "Times New Roman", serif; }
+.pf-title {
+    font-size: 2.8rem; font-weight: 700; line-height: 1.05;
+    margin: 0; color: #26231E;
+}
+.pf-tagline { color: #6B6459; font-size: 1.05rem; margin: 0.35rem 0 1rem 0; }
+.pf-rule { border: 0; border-top: 2px solid #26231E; margin: 0 0 1.6rem 0; }
+
+.pf-card {
+    background: #FFFDF8; border: 1px solid #DDD3C0; border-radius: 8px;
+    padding: 0.9rem 1.1rem; margin-bottom: 0.9rem;
+}
+.pf-accent { border-left: 5px solid #B5482F; }
+.pf-label {
+    font-size: 0.72rem; letter-spacing: 0.09em; text-transform: uppercase;
+    color: #6B6459; margin-bottom: 0.25rem;
+}
+.pf-value { font-size: 2rem; line-height: 1.1; color: #26231E; }
+.pf-sub { font-size: 0.85rem; color: #6B6459; margin-top: 0.3rem; }
+
+button[data-baseweb="tab"] p { font-size: 1.05rem; font-weight: 600; }
+"""
 
 RELIABILITY_NOTES = """
 **How well does it work?**
@@ -31,29 +63,42 @@ RELIABILITY_NOTES = """
 """
 
 
-def show_prediction(prediction, cutoff, context_window, price_in, price_out):
-    """Show the numbers, the chart, the cost and any warnings for one prediction."""
-    col_prompt, col_answer, col_total = st.columns(3)
-    col_prompt.metric("Your prompt", f"{prediction['prompt_tokens']:,} tokens")
-    col_answer.metric("Predicted answer", f"{prediction['output_tokens']:,} tokens")
-    col_total.metric("Total", f"{prediction['total_tokens']:,} tokens")
+def show_cards(cards):
+    """Show a row of number cards. Each card is (label, value, note, highlighted)."""
+    for column, (label, value, note, accent) in zip(st.columns(len(cards)), cards):
+        column.markdown(stat_card_html(label, value, note, accent), unsafe_allow_html=True)
 
-    st.write(
-        f"The answer will usually be between **{prediction['output_low']:,}** and "
-        f"**{prediction['output_high']:,}** tokens "
-        f"({prediction['range_coverage']:.0%} of the time)."
+
+def show_prediction(prediction, context_window, price_in, price_out):
+    """Show the numbers, the cost and any warnings for one prediction."""
+    range_note = (
+        f"usually {prediction['output_low']:,} to {prediction['output_high']:,} "
+        f"({prediction['range_coverage']:.0%} of the time)"
     )
-    st.pyplot(make_range_chart(prediction, cutoff))
+    show_cards(
+        [
+            ("Your prompt", f"{prediction['prompt_tokens']:,} tokens", "", False),
+            ("Predicted answer", f"{prediction['output_tokens']:,} tokens", range_note, True),
+            ("Total", f"{prediction['total_tokens']:,} tokens", "", False),
+        ]
+    )
 
     percent = context_usage_percent(prediction["total_tokens"], context_window)
-    st.write(f"That uses about **{percent:.2f}%** of a {context_window:,}-token context window.")
+    st.markdown(
+        f'<p class="pf-sub">That uses about <b>{percent:.2f}%</b> of a '
+        f"{context_window:,}-token context window.</p>",
+        unsafe_allow_html=True,
+    )
 
     if price_in > 0 or price_out > 0:
         cost = estimate_cost(prediction, price_in, price_out)
-        col_low, col_expected, col_high = st.columns(3)
-        col_low.metric("Cost, low end", f"{cost['cost_low']:.5f}")
-        col_expected.metric("Cost, expected", f"{cost['cost']:.5f}")
-        col_high.metric("Cost, high end", f"{cost['cost_high']:.5f}")
+        show_cards(
+            [
+                ("Cost, low end", f"{cost['cost_low']:.5f}", "", False),
+                ("Cost, expected", f"{cost['cost']:.5f}", "", True),
+                ("Cost, high end", f"{cost['cost_high']:.5f}", "", False),
+            ]
+        )
 
     if not prediction["chatbot_known"]:
         st.info(
@@ -87,13 +132,7 @@ def predict_tab(artifact, chatbot_label, context_window, price_in, price_out):
 
     prediction = st.session_state.get("prediction")
     if prediction is not None:
-        show_prediction(
-            prediction,
-            artifact["likely_cutoff_tokens"],
-            context_window,
-            price_in,
-            price_out,
-        )
+        show_prediction(prediction, context_window, price_in, price_out)
 
 
 def show_improvement(rows, price_in, price_out):
@@ -147,8 +186,14 @@ def improve_tab(artifact, chatbot_label, price_in, price_out):
 
 def main():
     st.set_page_config(page_title="Promptify")
-    st.title("Promptify")
-    st.caption("Predict how long an LLM's answer will be, and improve your prompt before you send it.")
+    st.markdown(f"<style>{STYLES}</style>", unsafe_allow_html=True)
+    st.markdown(
+        '<h1 class="pf-title">Promptify</h1>'
+        '<p class="pf-tagline">Predict how long an LLM\'s answer will be, '
+        "and improve your prompt before you send it.</p>"
+        '<hr class="pf-rule">',
+        unsafe_allow_html=True,
+    )
 
     try:
         artifact = load_artifact()
