@@ -6,6 +6,7 @@ from promptify.app_helpers import (
     chatbot_from_label,
     comparison_table,
     make_range_chart,
+    stat_card_html,
 )
 
 
@@ -75,3 +76,24 @@ def test_comparison_table_adds_costs_when_prices_are_given():
 
     # original: 4 * 2 / 1e6 + 130 * 10 / 1e6 = 0.001308
     assert list(table["Expected cost"])[0] == "0.00131"
+
+
+def test_stat_card_contains_label_value_and_note():
+    card = stat_card_html("Total", "134 tokens", "usually 42 to 359")
+
+    assert "Total" in card and "134 tokens" in card and "usually 42 to 359" in card
+    assert "pf-accent" not in card
+
+
+def test_stat_card_can_be_highlighted_and_skips_an_empty_note():
+    card = stat_card_html("Predicted answer", "130 tokens", accent=True)
+
+    assert "pf-accent" in card
+    assert "pf-sub" not in card
+
+
+def test_stat_card_escapes_html_in_its_text():
+    card = stat_card_html("<b>label</b>", "1 < 2")
+
+    assert "<b>label</b>" not in card
+    assert "&lt;b&gt;label&lt;/b&gt;" in card

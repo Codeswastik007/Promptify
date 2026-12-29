@@ -1,0 +1,8 @@
+# Promptify colour scheme: warm paper, dark ink, one terracotta accent.
+[theme]
+base = "light"
+primaryColor = "#B5482F"
+backgroundColor = "#FAF6EE"
+secondaryBackgroundColor = "#EFE7D8"
+textColor = "#26231E"
+font = "sans serif"
